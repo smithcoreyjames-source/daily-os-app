@@ -1,0 +1,6 @@
+node_modules/
+.env
+data/google-token.json
+data/google-credentials.json
+data/*.json
+public/audio/

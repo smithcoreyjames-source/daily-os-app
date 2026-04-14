@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CJS Labs — Daily OS</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav id="nav">
+    <div class="nav-brand">
+      <span class="nav-brand-name">CJS Labs</span>
+      <span class="nav-brand-sub">Daily OS</span>
+    </div>
+    <div class="nav-links">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#focus">Daily Focus</a>
+      <a href="#tasks">Tasks</a>
+      <a href="#projects">Projects</a>
+      <a href="#workout">Workout</a>
+      <a href="#briefs">Briefs</a>
+      <a href="#podcast">Podcast</a>
+      <button class="btn btn-ghost btn-sm" id="logout-btn" style="margin-left:16px;" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <main id="app"></main>
+
+  <div id="modal-overlay" class="hidden">
+    <div id="modal">
+      <div id="modal-header">
+        <span id="modal-title"></span>
+        <button id="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
