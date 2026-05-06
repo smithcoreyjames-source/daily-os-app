@@ -718,34 +718,260 @@ if (!fs.existsSync(path.join(DATA_DIR, PODCAST_JOBS_FILE))) {
   writeData(PODCAST_JOBS_FILE, []);
 }
 
-const BOOK_CATALOG = [
+const PODCAST_LIBRARY_FILE = 'podcast-library.json';
+
+const DEFAULT_PODCAST_LIBRARY_SEED = [
   // Mindset
-  { id: 'cant-hurt-me',            title: "Can't Hurt Me",                   author: 'David Goggins',                          category: 'mindset',         tags: ['discipline', 'mental toughness', 'resilience', 'execution'] },
-  { id: 'never-finished',          title: 'Never Finished',                   author: 'David Goggins',                          category: 'mindset',         tags: ['discipline', 'suffering', 'growth', 'grit'] },
-  { id: 'extreme-ownership',       title: 'Extreme Ownership',                author: 'Jocko Willink & Leif Babin',             category: 'leadership',      tags: ['leadership', 'accountability', 'execution', 'teams'] },
-  { id: 'discipline-equals-freedom', title: 'Discipline Equals Freedom',     author: 'Jocko Willink',                          category: 'mindset',         tags: ['discipline', 'habits', 'execution', 'freedom'] },
-  { id: '10x-easier',              title: '10x Is Easier Than 2x',            author: 'Dan Sullivan & Dr. Benjamin Hardy',      category: 'mindset',         tags: ['10x thinking', 'identity', 'goals', 'leverage'] },
-  { id: 'mans-search',             title: "Man's Search for Meaning",         author: 'Viktor Frankl',                          category: 'mindset',         tags: ['purpose', 'resilience', 'meaning', 'suffering'] },
+  { id: 'cant-hurt-me',            title: "Can't Hurt Me",                   author: 'David Goggins',                          category: 'mindset',         priority: 95, relevance: 92, tags: ['discipline', 'mental toughness', 'resilience', 'execution'] },
+  { id: 'never-finished',          title: 'Never Finished',                   author: 'David Goggins',                          category: 'mindset',         priority: 82, relevance: 84, tags: ['discipline', 'suffering', 'growth', 'grit'] },
+  { id: 'extreme-ownership',       title: 'Extreme Ownership',                author: 'Jocko Willink & Leif Babin',             category: 'leadership',      priority: 88, relevance: 90, tags: ['leadership', 'accountability', 'execution', 'teams'] },
+  { id: 'discipline-equals-freedom', title: 'Discipline Equals Freedom',     author: 'Jocko Willink',                          category: 'mindset',         priority: 84, relevance: 86, tags: ['discipline', 'habits', 'execution', 'freedom'] },
+  { id: '10x-easier',              title: '10x Is Easier Than 2x',            author: 'Dan Sullivan & Dr. Benjamin Hardy',      category: 'mindset',         priority: 90, relevance: 93, tags: ['10x thinking', 'identity', 'goals', 'leverage'] },
+  { id: 'mans-search',             title: "Man's Search for Meaning",         author: 'Viktor Frankl',                          category: 'mindset',         priority: 76, relevance: 80, tags: ['purpose', 'resilience', 'meaning', 'suffering'] },
   // Business / Execution
-  { id: '100m-offers',             title: '$100M Offers',                      author: 'Alex Hormozi',                           category: 'business',        tags: ['offers', 'sales', 'value', 'business growth'] },
-  { id: '100m-leads',              title: '$100M Leads',                       author: 'Alex Hormozi',                           category: 'business',        tags: ['lead generation', 'marketing', 'acquisition', 'growth'] },
-  { id: 'good-to-great',           title: 'Good to Great',                    author: 'Jim Collins',                            category: 'business',        tags: ['leadership', 'culture', 'execution', 'flywheel'] },
-  { id: 'built-to-sell',           title: 'Built to Sell',                    author: 'John Warrillow',                         category: 'business',        tags: ['business', 'exit', 'scalability', 'systems'] },
-  { id: 'e-myth',                  title: 'The E-Myth Revisited',              author: 'Michael Gerber',                         category: 'business',        tags: ['systems', 'entrepreneurship', 'scalability', 'ops'] },
-  { id: 'traction',                title: 'Traction',                         author: 'Gino Wickman',                           category: 'business',        tags: ['EOS', 'systems', 'teams', 'execution', 'accountability'] },
-  { id: 'zero-to-one',             title: 'Zero to One',                      author: 'Peter Thiel',                            category: 'business',        tags: ['entrepreneurship', 'innovation', 'contrarian', 'monopoly'] },
-  { id: 'hard-thing',              title: 'The Hard Thing About Hard Things', author: 'Ben Horowitz',                           category: 'business',        tags: ['leadership', 'tough decisions', 'startups', 'execution'] },
+  { id: '100m-offers',             title: '$100M Offers',                      author: 'Alex Hormozi',                           category: 'business',        priority: 92, relevance: 94, tags: ['offers', 'sales', 'value', 'business growth'] },
+  { id: '100m-leads',              title: '$100M Leads',                       author: 'Alex Hormozi',                           category: 'business',        priority: 90, relevance: 93, tags: ['lead generation', 'marketing', 'acquisition', 'growth'] },
+  { id: 'good-to-great',           title: 'Good to Great',                    author: 'Jim Collins',                            category: 'business',        priority: 88, relevance: 89, tags: ['leadership', 'culture', 'execution', 'flywheel'] },
+  { id: 'built-to-sell',           title: 'Built to Sell',                    author: 'John Warrillow',                         category: 'business',        priority: 79, relevance: 81, tags: ['business', 'exit', 'scalability', 'systems'] },
+  { id: 'e-myth',                  title: 'The E-Myth Revisited',              author: 'Michael Gerber',                         category: 'business',        priority: 86, relevance: 88, tags: ['systems', 'entrepreneurship', 'scalability', 'ops'] },
+  { id: 'traction',                title: 'Traction',                         author: 'Gino Wickman',                           category: 'business',        priority: 87, relevance: 90, tags: ['EOS', 'systems', 'teams', 'execution', 'accountability'] },
+  { id: 'zero-to-one',             title: 'Zero to One',                      author: 'Peter Thiel',                            category: 'business',        priority: 84, relevance: 87, tags: ['entrepreneurship', 'innovation', 'contrarian', 'monopoly'] },
+  { id: 'hard-thing',              title: 'The Hard Thing About Hard Things', author: 'Ben Horowitz',                           category: 'business',        priority: 91, relevance: 92, tags: ['leadership', 'tough decisions', 'startups', 'execution'] },
   // Investing
-  { id: 'psychology-of-money',     title: 'The Psychology of Money',          author: 'Morgan Housel',                          category: 'investing',       tags: ['wealth', 'behavior', 'long-term thinking', 'compounding'] },
-  { id: 'intelligent-investor',    title: 'The Intelligent Investor',         author: 'Benjamin Graham',                        category: 'investing',       tags: ['value investing', 'margin of safety', 'fundamentals'] },
-  { id: 'principles',              title: 'Principles',                       author: 'Ray Dalio',                              category: 'investing',       tags: ['decision making', 'systems', 'radical transparency', 'markets'] },
-  { id: 'unshakeable',             title: 'Unshakeable',                      author: 'Tony Robbins',                           category: 'investing',       tags: ['financial freedom', 'markets', 'index funds', 'mindset'] },
-  { id: 'rich-dad-poor-dad',       title: 'Rich Dad Poor Dad',                author: 'Robert Kiyosaki',                        category: 'investing',       tags: ['assets', 'liabilities', 'financial mindset', 'wealth'] },
+  { id: 'psychology-of-money',     title: 'The Psychology of Money',          author: 'Morgan Housel',                          category: 'investing',       priority: 93, relevance: 95, tags: ['wealth', 'behavior', 'long-term thinking', 'compounding'] },
+  { id: 'intelligent-investor',    title: 'The Intelligent Investor',         author: 'Benjamin Graham',                        category: 'investing',       priority: 83, relevance: 86, tags: ['value investing', 'margin of safety', 'fundamentals'] },
+  { id: 'principles',              title: 'Principles',                       author: 'Ray Dalio',                              category: 'investing',       priority: 82, relevance: 84, tags: ['decision making', 'systems', 'radical transparency', 'markets'] },
+  { id: 'unshakeable',             title: 'Unshakeable',                      author: 'Tony Robbins',                           category: 'investing',       priority: 78, relevance: 80, tags: ['financial freedom', 'markets', 'index funds', 'mindset'] },
+  { id: 'rich-dad-poor-dad',       title: 'Rich Dad Poor Dad',                author: 'Robert Kiyosaki',                        category: 'investing',       priority: 77, relevance: 79, tags: ['assets', 'liabilities', 'financial mindset', 'wealth'] },
   // Personal Growth
-  { id: 'awaken-the-giant',        title: 'Awaken the Giant Within',          author: 'Tony Robbins',                           category: 'personal-growth', tags: ['identity', 'peak performance', 'psychology', 'change'] },
-  { id: 'atomic-habits',           title: 'Atomic Habits',                    author: 'James Clear',                            category: 'personal-growth', tags: ['habits', 'systems', 'behavior change', '1% better'] },
-  { id: 'deep-work',               title: 'Deep Work',                        author: 'Cal Newport',                            category: 'personal-growth', tags: ['focus', 'deep work', 'distraction', 'execution'] },
+  { id: 'awaken-the-giant',        title: 'Awaken the Giant Within',          author: 'Tony Robbins',                           category: 'personal-growth', priority: 85, relevance: 87, tags: ['identity', 'peak performance', 'psychology', 'change'] },
+  { id: 'atomic-habits',           title: 'Atomic Habits',                    author: 'James Clear',                            category: 'personal-growth', priority: 94, relevance: 96, tags: ['habits', 'systems', 'behavior change', '1% better'] },
+  { id: 'deep-work',               title: 'Deep Work',                        author: 'Cal Newport',                            category: 'personal-growth', priority: 89, relevance: 91, tags: ['focus', 'deep work', 'distraction', 'execution'] },
 ];
+
+function normalizePodcastLibraryEntry(entry = {}, index = 0) {
+  const now = new Date().toISOString();
+  const title = String(entry.title || '').trim();
+  const fallbackId = title
+    ? title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    : `podcast-book-${index + 1}`;
+
+  return {
+    id: String(entry.id || fallbackId).trim(),
+    title,
+    author: String(entry.author || '').trim(),
+    category: String(entry.category || 'business').trim(),
+    tags: [...new Set((Array.isArray(entry.tags) ? entry.tags : []).map(tag => String(tag).trim()).filter(Boolean))],
+    priority: Math.max(0, Math.min(100, Number(entry.priority ?? 50) || 50)),
+    relevance: Math.max(0, Math.min(100, Number(entry.relevance ?? 50) || 50)),
+    active: entry.active !== false,
+    notes: String(entry.notes || '').trim(),
+    createdAt: entry.createdAt || now,
+    updatedAt: entry.updatedAt || now,
+  };
+}
+
+function ensurePodcastLibraryFile() {
+  const filePath = path.join(DATA_DIR, PODCAST_LIBRARY_FILE);
+  if (!fs.existsSync(filePath)) {
+    writeData(PODCAST_LIBRARY_FILE, DEFAULT_PODCAST_LIBRARY_SEED.map(normalizePodcastLibraryEntry));
+    return;
+  }
+
+  const existing = readDataSafe(PODCAST_LIBRARY_FILE, []);
+  const normalized = Array.isArray(existing) ? existing.map(normalizePodcastLibraryEntry) : [];
+  const changed = JSON.stringify(existing) !== JSON.stringify(normalized);
+  if (changed) writeData(PODCAST_LIBRARY_FILE, normalized);
+}
+
+ensurePodcastLibraryFile();
+
+function readPodcastLibraryEntries() {
+  return readDataSafe(PODCAST_LIBRARY_FILE, DEFAULT_PODCAST_LIBRARY_SEED).map(normalizePodcastLibraryEntry);
+}
+
+function writePodcastLibraryEntries(entries) {
+  writeData(PODCAST_LIBRARY_FILE, entries.map(normalizePodcastLibraryEntry));
+}
+
+function compareEpisodeRecency(a, b) {
+  const aStamp = Date.parse(a?.createdAt || a?.completedAt || a?.date || 0) || 0;
+  const bStamp = Date.parse(b?.createdAt || b?.completedAt || b?.date || 0) || 0;
+  return bStamp - aStamp;
+}
+
+function getPodcastLibraryUsage(existingEpisodes = null) {
+  const episodes = Array.isArray(existingEpisodes) ? existingEpisodes : readDataSafe('podcast-episodes.json', []);
+  const usage = new Map();
+
+  [...episodes]
+    .filter(Boolean)
+    .sort(compareEpisodeRecency)
+    .forEach((episode, index) => {
+      const dateValue = episode?.date || episode?.createdAt || null;
+      getEpisodeSourceBookIds(episode).forEach(bookId => {
+        if (!usage.has(bookId)) {
+          usage.set(bookId, {
+            used: true,
+            usageCount: 0,
+            lastUsed: dateValue,
+            lastEpisodeId: episode?.id || null,
+            recentUseRank: index,
+          });
+        }
+
+        const stats = usage.get(bookId);
+        stats.usageCount += 1;
+      });
+    });
+
+  return usage;
+}
+
+function getPodcastLibrary({ includeInactive = false, existingEpisodes = null } = {}) {
+  const entries = readPodcastLibraryEntries();
+  const usage = getPodcastLibraryUsage(existingEpisodes);
+  const items = entries.map(entry => {
+    const stats = usage.get(entry.id) || {};
+    return {
+      ...entry,
+      used: !!stats.used,
+      usageCount: stats.usageCount || 0,
+      lastUsed: stats.lastUsed || null,
+      lastEpisodeId: stats.lastEpisodeId || null,
+      recentUseRank: Number.isFinite(stats.recentUseRank) ? stats.recentUseRank : null,
+    };
+  });
+
+  const usedIds = getAllUsedPodcastBookIds(Array.isArray(existingEpisodes) ? existingEpisodes : readDataSafe('podcast-episodes.json', []));
+  const recentIds = getRecentPodcastBookIds(Array.isArray(existingEpisodes) ? existingEpisodes : readDataSafe('podcast-episodes.json', []), 6);
+  const contextualized = withPodcastSelectionContext(items, { usedIds, recentIds });
+
+  const filtered = includeInactive ? contextualized : contextualized.filter(item => item.active !== false);
+  return filtered.sort((a, b) => {
+    const aRank = a.selectionExplanation?.rank ?? Number.MAX_SAFE_INTEGER;
+    const bRank = b.selectionExplanation?.rank ?? Number.MAX_SAFE_INTEGER;
+    if (aRank !== bRank) return aRank - bRank;
+    if ((b.priority || 0) !== (a.priority || 0)) return (b.priority || 0) - (a.priority || 0);
+    if ((b.relevance || 0) !== (a.relevance || 0)) return (b.relevance || 0) - (a.relevance || 0);
+    return a.title.localeCompare(b.title);
+  });
+}
+
+function getPodcastBookById(bookId, options = {}) {
+  return getPodcastLibrary(options).find(book => book.id === bookId) || null;
+}
+
+function buildPodcastSelectionExplanation(book, {
+  usedIds = new Set(),
+  recentIds = new Set(),
+  preferredCategory = null,
+  eligible = true,
+  randomize = false,
+} = {}) {
+  const priorityScore = (book.priority || 0) * 4;
+  const relevanceScore = (book.relevance || 0) * 3;
+  const unusedBonus = usedIds.has(book.id) ? 0 : 1000;
+  const categoryBonus = preferredCategory && book.category === preferredCategory ? 180 : 0;
+  const recentPenalty = recentIds.has(book.id) ? -600 : 0;
+  const daysSinceUsed = book.lastUsed
+    ? Math.floor((Date.now() - Date.parse(book.lastUsed)) / 86400000)
+    : null;
+  const recencyBoost = book.lastUsed
+    ? Math.max(0, Math.min(365, Number.isFinite(daysSinceUsed) ? daysSinceUsed : 0))
+    : 365;
+  const randomBonus = randomize ? Math.random() * 25 : 0;
+  const score = priorityScore + relevanceScore + unusedBonus + categoryBonus + recentPenalty + recencyBoost + randomBonus;
+
+  const reasons = [];
+  if (book.active === false) {
+    reasons.push('Inactive books stay in history but are removed from the active generation catalog.');
+  } else if (!eligible) {
+    reasons.push('Recently used books are skipped when other active options are available.');
+  } else if (!usedIds.has(book.id)) {
+    reasons.push(`Unused in active episode history, so it gets the strongest boost (+${unusedBonus}).`);
+  } else {
+    reasons.push(`Already used ${book.usageCount || 0} time${book.usageCount === 1 ? '' : 's'}, so it does not get the unused-book bonus.`);
+  }
+
+  reasons.push(`Priority contributes +${priorityScore} (${book.priority || 0} × 4).`);
+  reasons.push(`Relevance contributes +${relevanceScore} (${book.relevance || 0} × 3).`);
+
+  if (categoryBonus) {
+    reasons.push(`Category matches the primary book, so it gets a companion boost (+${categoryBonus}).`);
+  }
+
+  if (recentPenalty) {
+    reasons.push('It was used recently, so the active rotation penalty applies (-600).');
+  }
+
+  if (book.lastUsed) {
+    reasons.push(`Last used ${Math.max(0, daysSinceUsed || 0)} day${Math.max(0, daysSinceUsed || 0) === 1 ? '' : 's'} ago, adding a freshness boost (+${recencyBoost}).`);
+  } else {
+    reasons.push('Never used yet, so it gets the maximum freshness boost (+365).');
+  }
+
+  if (randomize) {
+    reasons.push(`A small random tiebreaker is applied at selection time (+${randomBonus.toFixed(1)} here).`);
+  }
+
+  return {
+    eligible,
+    score: Number(score.toFixed(2)),
+    breakdown: {
+      priorityScore,
+      relevanceScore,
+      unusedBonus,
+      categoryBonus,
+      recentPenalty,
+      recencyBoost,
+      randomBonus: Number(randomBonus.toFixed(2)),
+    },
+    reasons,
+  };
+}
+
+function buildPodcastSelectionScore(book, options = {}) {
+  return buildPodcastSelectionExplanation(book, { ...options, randomize: true }).score;
+}
+
+function withPodcastSelectionContext(library, { usedIds = new Set(), recentIds = new Set(), preferredCategory = null } = {}) {
+  const activePool = library.filter(book => book.active !== false && !recentIds.has(book.id));
+  const hasFreshPool = !!activePool.length;
+
+  const enriched = library.map(book => {
+    const eligible = book.active !== false && (!hasFreshPool || !recentIds.has(book.id));
+    return {
+      ...book,
+      selectionExplanation: buildPodcastSelectionExplanation(book, { usedIds, recentIds, preferredCategory, eligible }),
+    };
+  });
+
+  const rankedEligible = [...enriched]
+    .filter(book => book.selectionExplanation?.eligible)
+    .sort((a, b) => b.selectionExplanation.score - a.selectionExplanation.score || a.title.localeCompare(b.title));
+
+  const rankedIds = new Map(rankedEligible.map((book, index) => [book.id, index + 1]));
+  return enriched.map(book => ({
+    ...book,
+    selectionExplanation: {
+      ...book.selectionExplanation,
+      rank: rankedIds.get(book.id) || null,
+      poolStatus: book.active === false ? 'inactive' : book.selectionExplanation.eligible ? 'eligible' : 'recently-deprioritized',
+      summary: book.active === false
+        ? 'Inactive, so it will not be auto-selected.'
+        : !book.selectionExplanation.eligible
+          ? 'Temporarily skipped because it was used recently and other active books are available.'
+          : rankedIds.get(book.id) === 1
+            ? 'Current top auto-pick based on the live scoring rules.'
+            : `Eligible, currently ranked #${rankedIds.get(book.id)} in the live pool.`,
+    },
+  }));
+}
+
+const PODCAST_SCRIPT_MIN_WORDS = 1600;
+const PODCAST_SCRIPT_TWO_BOOK_TRIGGER_WORDS = 1280;
+const PODCAST_SCRIPT_WORDS_PER_MINUTE = 150;
 
 // ─── HTTP helpers for external APIs ──────────────────────────────────────────
 function httpsPostJSON(hostname, urlPath, headers, bodyObj, timeoutMs = 180000) {
@@ -822,6 +1048,19 @@ function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+function countWords(text) {
+  return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
+
+function estimatePodcastMinutes(wordCount) {
+  if (!wordCount) return 10;
+  return Math.max(10, Math.min(20, Math.round(wordCount / PODCAST_SCRIPT_WORDS_PER_MINUTE)));
+}
+
+function isPodcastLengthAcceptable(wordCount) {
+  return estimatePodcastMinutes(wordCount) >= 10;
+}
+
 function isTransientAudioError(err) {
   const msg = String(err?.message || err || '').toLowerCase();
   return [
@@ -837,34 +1076,68 @@ function isTransientAudioError(err) {
 }
 
 // ─── Podcast: generate script via Claude ─────────────────────────────────────
-async function generatePodcastScript(book) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error('OPENAI_API_KEY not set in .env');
-
-  const basePrompt = `You are producing a daily podcast episode for a personal learning system. The listener is Corey — a driven operator who runs multiple businesses, invests actively, values execution and long-term thinking, and cares about family legacy and personal performance.
-
-You are covering: "${book.title}" by ${book.author} (category: ${book.category})
-
-Write a complete podcast script for a 10–15 minute episode.
-
-Tone: sharp, direct, and useful. Like a smart friend who read the book and is giving the real deal. Spoken, not written.
-
-Structure:
+function buildPodcastPrompt(books, { stronger = false, priorWordCount = null } = {}) {
+  const isTwoBookEpisode = books.length > 1;
+  const minimumWords = PODCAST_SCRIPT_MIN_WORDS;
+  const targetWordRange = isTwoBookEpisode
+    ? '2,200–3,100'
+    : (stronger ? '2,000–2,800' : '1,800–2,500');
+  const targetMinutes = isTwoBookEpisode
+    ? '14–18 minute'
+    : (stronger ? '12–16 minute' : '10–14 minute');
+  const coverage = isTwoBookEpisode
+    ? `You are covering these books together as one cohesive episode:\n- "${books[0].title}" by ${books[0].author} (category: ${books[0].category})\n- "${books[1].title}" by ${books[1].author} (category: ${books[1].category})`
+    : `You are covering: "${books[0].title}" by ${books[0].author} (category: ${books[0].category})`;
+  const structure = isTwoBookEpisode
+    ? `Structure:
+1. Opening hook that ties both books together
+2. Unifying thesis
+3. 4 to 6 key ideas that pull from both books
+4. 2 to 3 practical takeaways
+5. Where the combined lessons fit in business, investing, or personal performance
+6. Closing line`
+    : `Structure:
 1. Opening hook
 2. Core thesis
 3. 4 to 5 key ideas
 4. 2 to 3 practical takeaways
 5. Where it fits in business, investing, or personal performance
-6. Closing line
+6. Closing line`;
+  const extraRules = isTwoBookEpisode
+    ? `- Blend both books throughout the script, not as two disconnected mini-summaries
+- Make clear where the books reinforce, differ, or complement each other
+- Give the listener a richer daily learning session than a standard one-book recap`
+    : '';
+  const strongerInstruction = stronger
+    ? `- This retry must be materially fuller and more detailed than a standard summary
+- Add texture, connective tissue, and concrete examples so the episode feels complete when spoken aloud
+${priorWordCount ? `- The prior draft came in around ${priorWordCount} words, which was too short. Comfortably clear the minimum this time.` : ''}`
+    : '';
+
+  return `You are producing a daily podcast episode for a personal learning system. The listener is Corey — a driven operator who runs multiple businesses, invests actively, values execution and long-term thinking, and cares about family legacy and personal performance.
+
+${coverage}
+
+Write a complete podcast script for a ${targetMinutes} episode.
+
+Tone: sharp, direct, and useful. Like a smart friend who read the book and is giving the real deal. Spoken, not written.
+
+${structure}
 
 Rules:
 - Natural spoken script, not bullet points
-- Target 1,700–2,400 words
-- Minimum acceptable script length is 1,600 words
+- Target ${targetWordRange} words
+- Minimum acceptable script length is ${minimumWords} words
+- Aim for a finished spoken runtime between 10 and 20 minutes
+- Sweet spot is 12 to 16 minutes unless the material clearly deserves the longer end
+- If the material feels thin, deepen the analysis with sharper examples, cross-connections, and more practical application instead of ending early
+- Do not exceed 20 minutes of spoken runtime
 - For especially rich books, go deeper rather than staying surface-level
 - Do not be overly concise
 - Personalization should be light and only when natural
 - Every sentence should deliver value
+${extraRules}
+${strongerInstruction}
 
 Return ONLY valid JSON with this exact shape:
 {
@@ -874,57 +1147,104 @@ Return ONLY valid JSON with this exact shape:
   "contextNotes": "One line on why this is worth listening to today, or empty string",
   "script": "Full spoken script here"
 }`;
+}
 
-  let lastErr = null;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const extraInstruction = attempt === 1
-        ? ''
-        : '\n\nYour prior draft was too short. This retry must go deeper and produce a clearly fuller script that lands in the 10–15 minute range.';
-      const prompt = basePrompt + extraInstruction;
+async function requestPodcastScript(books, { stronger = false, priorWordCount = null, strategyLabel = 'single-book' } = {}) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error('OPENAI_API_KEY not set in .env');
 
-      console.log(`  OpenAI script request attempt ${attempt}/3 for ${book.id}`);
-      const result = await httpsPostJSON(
-        'api.openai.com',
-        '/v1/chat/completions',
-        { 'Authorization': `Bearer ${apiKey}` },
-        {
-          model: 'gpt-4.1',
-          response_format: { type: 'json_object' },
-          temperature: 0.8,
-          messages: [
-            { role: 'system', content: 'You are a sharp podcast scriptwriter. Always return valid JSON only.' },
-            { role: 'user', content: prompt }
-          ],
-          max_tokens: 4200
-        },
-        120000
-      );
+  const prompt = buildPodcastPrompt(books, { stronger, priorWordCount });
+  const bookLabel = books.map(b => b.id).join('+');
+  console.log(`  OpenAI script request (${strategyLabel}) for ${bookLabel}`);
 
-      const text = result.choices?.[0]?.message?.content || '';
-      console.log(`  OpenAI response received (${text.length} chars)`);
-      const parsed = JSON.parse(text);
-      const script = String(parsed?.script || '');
-      const wordCount = script.trim() ? script.trim().split(/\s+/).length : 0;
-      console.log(`  Podcast script word count: ${wordCount}`);
+  const result = await httpsPostJSON(
+    'api.openai.com',
+    '/v1/chat/completions',
+    { 'Authorization': `Bearer ${apiKey}` },
+    {
+      model: 'gpt-4.1',
+      response_format: { type: 'json_object' },
+      temperature: 0.8,
+      messages: [
+        { role: 'system', content: 'You are a sharp podcast scriptwriter. Always return valid JSON only.' },
+        { role: 'user', content: prompt }
+      ],
+      max_tokens: 4200
+    },
+    120000
+  );
 
-      if (wordCount < 1600) {
-        throw new Error(`Script too short (${wordCount} words)`);
-      }
+  const text = result.choices?.[0]?.message?.content || '';
+  console.log(`  OpenAI response received (${text.length} chars)`);
+  const parsed = JSON.parse(text);
+  const script = String(parsed?.script || '');
+  const wordCount = countWords(script);
+  console.log(`  Podcast script word count (${strategyLabel}): ${wordCount}`);
 
-      if (!parsed.estimatedMinutes || parsed.estimatedMinutes < 10) {
-        parsed.estimatedMinutes = 10;
-      }
-
-      return parsed;
-    } catch (err) {
-      lastErr = err;
-      console.error(`  OpenAI script generation failed on attempt ${attempt}:`, err.message);
-      if (attempt < 3) await wait(2000);
-    }
+  if (wordCount < PODCAST_SCRIPT_MIN_WORDS || !isPodcastLengthAcceptable(wordCount)) {
+    const estimatedMinutes = estimatePodcastMinutes(wordCount);
+    const err = new Error(`Script too short (${wordCount} words, ~${estimatedMinutes} min)`);
+    err.code = 'SCRIPT_TOO_SHORT';
+    err.wordCount = wordCount;
+    err.estimatedMinutes = estimatedMinutes;
+    err.strategyLabel = strategyLabel;
+    throw err;
   }
 
-  throw lastErr || new Error('Podcast script generation failed');
+  return {
+    ...parsed,
+    estimatedMinutes: estimatePodcastMinutes(wordCount),
+    sourceBooks: books.map(b => ({ ...b })),
+    sourceBookIds: books.map(b => b.id),
+    generationStrategy: strategyLabel,
+    wordCount,
+  };
+}
+
+async function generatePodcastScript(book, existingEpisodes = []) {
+  let lastErr = null;
+
+  try {
+    return await requestPodcastScript([book], { strategyLabel: 'single-book' });
+  } catch (err) {
+    lastErr = err;
+    console.error('  OpenAI script generation failed on attempt 1:', err.message);
+  }
+
+  const shouldJumpToTwoBooks = lastErr?.code === 'SCRIPT_TOO_SHORT' && lastErr.wordCount < PODCAST_SCRIPT_TWO_BOOK_TRIGGER_WORDS;
+  if (!shouldJumpToTwoBooks) {
+    await wait(2000);
+    try {
+      return await requestPodcastScript([book], {
+        stronger: true,
+        priorWordCount: lastErr?.wordCount || null,
+        strategyLabel: 'single-book-expanded',
+      });
+    } catch (err) {
+      lastErr = err;
+      console.error('  OpenAI script generation failed on attempt 2:', err.message);
+    }
+  } else {
+    console.log(`  Script landed at ${lastErr.wordCount} words, jumping straight to a two-book fallback.`);
+  }
+
+  const companionBook = pickPodcastCompanionBook(existingEpisodes, book);
+  if (!companionBook) {
+    throw lastErr || new Error('Podcast script generation failed');
+  }
+
+  console.log(`  Retrying as a two-book episode with ${book.id} + ${companionBook.id}`);
+  await wait(2000);
+  try {
+    return await requestPodcastScript([book, companionBook], {
+      stronger: true,
+      priorWordCount: lastErr?.wordCount || null,
+      strategyLabel: 'two-book-fallback',
+    });
+  } catch (err) {
+    console.error('  OpenAI script generation failed on attempt 3:', err.message);
+    throw err;
+  }
 }
 
 // ─── Podcast: split text for TTS chunking ────────────────────────────────────
@@ -945,29 +1265,28 @@ function splitTextIntoChunks(text, maxChars) {
 }
 
 // ─── Podcast: generate audio via ElevenLabs ──────────────────────────────────
-async function generatePodcastAudio(script) {
+async function synthesizePodcastAudioWithVoice(script, voiceId, modelId) {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) throw new Error('ELEVENLABS_API_KEY not set in .env');
 
-  const voiceId = process.env.ELEVENLABS_VOICE_ID || 'pNInz6obpgDQGcFmaJgB';
   const chunks = splitTextIntoChunks(script, 3200);
-  console.log(`  ElevenLabs TTS: ${chunks.length} chunk(s) for ${script.length} chars`);
+  console.log(`  ElevenLabs TTS: ${chunks.length} chunk(s) for ${script.length} chars using voice ${voiceId}`);
 
   const buffers = [];
   for (let i = 0; i < chunks.length; i++) {
     const chunk = chunks[i];
     let lastErr = null;
 
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 4; attempt++) {
       try {
-        console.log(`  TTS chunk ${i + 1}/${chunks.length} attempt ${attempt}/3 (${chunk.length} chars)`);
+        console.log(`  TTS chunk ${i + 1}/${chunks.length} attempt ${attempt}/4 (${chunk.length} chars)`);
         const buf = await httpsPostBinary(
           'api.elevenlabs.io',
           `/v1/text-to-speech/${voiceId}`,
           { 'xi-api-key': apiKey, 'Accept': 'audio/mpeg' },
           {
             text: chunk,
-            model_id: 'eleven_monolingual_v1',
+            model_id: modelId,
             voice_settings: { stability: 0.5, similarity_boost: 0.75 },
           },
           120000
@@ -977,10 +1296,10 @@ async function generatePodcastAudio(script) {
         break;
       } catch (err) {
         lastErr = err;
-        const retryable = attempt < 3 && isTransientAudioError(err);
+        const retryable = attempt < 4 && isTransientAudioError(err);
         console.warn(`  TTS chunk ${i + 1} failed on attempt ${attempt}: ${err.message}`);
         if (!retryable) break;
-        await wait(1500 * attempt);
+        await wait(2000 * attempt);
       }
     }
 
@@ -990,6 +1309,21 @@ async function generatePodcastAudio(script) {
   }
 
   return Buffer.concat(buffers);
+}
+
+async function generatePodcastAudio(script) {
+  const preferredVoiceId = process.env.ELEVENLABS_VOICE_ID || 'pNInz6obpgDQGcFmaJgB';
+  const fallbackVoiceId = process.env.ELEVENLABS_FALLBACK_VOICE_ID || preferredVoiceId;
+  const modelId = process.env.ELEVENLABS_MODEL_ID || 'eleven_monolingual_v1';
+
+  try {
+    return await synthesizePodcastAudioWithVoice(script, preferredVoiceId, modelId);
+  } catch (err) {
+    const canTryFallbackVoice = fallbackVoiceId && fallbackVoiceId !== preferredVoiceId && isTransientAudioError(err);
+    if (!canTryFallbackVoice) throw err;
+    console.warn(`  Preferred voice failed with transient error, retrying full audio with fallback voice ${fallbackVoiceId}`);
+    return synthesizePodcastAudioWithVoice(script, fallbackVoiceId, modelId);
+  }
 }
 
 function buildPodcastAudioFileName(episodeOrBookId, dateStr) {
@@ -1021,8 +1355,109 @@ function generateAudioForEpisodeScript(script, audioId, dateStr) {
     return {
       audioFilePath: `/audio/podcast/${fileName}`,
       audioBytes: finalSize,
+      localFilePath: filePath,
+      fileName,
     };
   });
+}
+
+// ─── Auto-upload podcast audio to hosted Supabase Storage ────────────────────
+async function uploadPodcastToHosted(episodeId, localFilePath, fileName) {
+  const SUPABASE_URL = process.env.HOSTED_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const SUPABASE_KEY = process.env.HOSTED_SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const BUCKET = process.env.HOSTED_PODCAST_BUCKET || 'podcast-audio';
+
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    console.log('  ⚠️ Auto-upload skipped: no hosted Supabase credentials configured');
+    return null;
+  }
+
+  try {
+    const { createClient } = require('@supabase/supabase-js');
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // Ensure bucket exists
+    const { error: bucketErr } = await supabase.storage.getBucket(BUCKET);
+    if (bucketErr && bucketErr.message.toLowerCase().includes('not found')) {
+      await supabase.storage.createBucket(BUCKET, { public: false, allowedMimeTypes: ['audio/mpeg', 'audio/mp3', 'audio/wav'] });
+    }
+
+    // Read file and upload
+    const fileBuffer = fs.readFileSync(localFilePath);
+    const storagePath = `auto/${episodeId}-${fileName}`;
+
+    const { error: uploadErr } = await supabase.storage
+      .from(BUCKET)
+      .upload(storagePath, fileBuffer, { contentType: 'audio/mpeg', upsert: true });
+
+    if (uploadErr) {
+      console.log(`  ⚠️ Auto-upload failed: ${uploadErr.message}`);
+      return null;
+    }
+
+    // Ensure episode record exists in Supabase podcast_episodes table
+    // Read the full episode data from local JSON to sync it
+    const episodes = readDataSafe('podcast-episodes.json', []);
+    const localEp = episodes.find(e => e.id === episodeId);
+    const storageMetadata = {
+      storage_bucket: BUCKET,
+      storage_path: storagePath,
+      storage_content_type: 'audio/mpeg',
+      audio_uploaded_at: new Date().toISOString(),
+      audio_delivery: 'auto-upload-from-local',
+    };
+
+    // Try to get the owner_id from profiles (first profile = Corey)
+    const { data: profiles } = await supabase.from('profiles').select('id').limit(1);
+    const ownerId = profiles && profiles[0] ? profiles[0].id : null;
+
+    if (!ownerId) {
+      console.log('  ⚠️ Auto-upload: no owner profile found in Supabase — skipping episode record sync');
+    } else {
+      // Check if episode already exists
+      const { data: existing } = await supabase.from('podcast_episodes').select('id').eq('id', episodeId).maybeSingle();
+
+      if (existing) {
+        // Update existing record
+        const { error: updateErr } = await supabase
+          .from('podcast_episodes')
+          .update({
+            audio_url: `${SUPABASE_URL.replace(/\/+$/, '')}/storage/v1/object/auth/${BUCKET}/${storagePath}`,
+            metadata: storageMetadata,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', episodeId);
+        if (updateErr) console.log(`  ⚠️ Auto-upload: episode update failed: ${updateErr.message}`);
+      } else if (localEp) {
+        // Insert new record from local episode data
+        const { error: insertErr } = await supabase
+          .from('podcast_episodes')
+          .insert({
+            id: episodeId,
+            owner_id: ownerId,
+            episode_date: localEp.date || null,
+            title: localEp.title || 'Untitled',
+            book_title: localEp.bookTitle || null,
+            author: localEp.author || null,
+            category: localEp.category || null,
+            summary: localEp.summary || null,
+            duration: localEp.duration || null,
+            audio_url: `${SUPABASE_URL.replace(/\/+$/, '')}/storage/v1/object/auth/${BUCKET}/${storagePath}`,
+            source: 'daily-os-local',
+            external_id: localEp.bookId || null,
+            metadata: storageMetadata,
+          });
+        if (insertErr) console.log(`  ⚠️ Auto-upload: episode insert failed: ${insertErr.message}`);
+      }
+    }
+
+    console.log(`  ✅ Auto-uploaded to hosted storage: ${storagePath}`);
+
+    return storagePath;
+  } catch (err) {
+    console.log(`  ⚠️ Auto-upload error: ${err.message}`);
+    return null;
+  }
 }
 
 let activePodcastJobId = null;
@@ -1075,22 +1510,69 @@ function patchPodcastJob(jobId, patch) {
   return updated;
 }
 
+function getEpisodeSourceBookIds(episode) {
+  const ids = [];
+  if (episode?.bookId) ids.push(episode.bookId);
+  if (Array.isArray(episode?.sourceBookIds)) ids.push(...episode.sourceBookIds);
+  return [...new Set(ids.filter(Boolean))];
+}
+
+function getRecentPodcastBookIds(existingEpisodes, limit = 5) {
+  return new Set(
+    existingEpisodes
+      .filter(e => (e.status || 'active') !== 'archived')
+      .slice(0, limit)
+      .flatMap(getEpisodeSourceBookIds)
+  );
+}
+
+function getAllUsedPodcastBookIds(existingEpisodes) {
+  return new Set(
+    existingEpisodes
+      .filter(e => (e.status || 'active') !== 'archived')
+      .flatMap(getEpisodeSourceBookIds)
+  );
+}
+
 function pickPodcastBook(existingEpisodes, requestedBookId = null) {
+  const library = getPodcastLibrary({ existingEpisodes });
+
   if (requestedBookId) {
-    const book = BOOK_CATALOG.find(b => b.id === requestedBookId);
+    const book = library.find(b => b.id === requestedBookId);
     if (!book) throw new Error(`Unknown book ID: ${requestedBookId}`);
     return book;
   }
 
-  const recentIds = new Set(
-    existingEpisodes
-      .filter(e => (e.status || 'active') !== 'archived')
-      .slice(0, 5)
-      .map(e => e.bookId)
-  );
-  const available = BOOK_CATALOG.filter(b => !recentIds.has(b.id));
-  const pool = available.length ? available : BOOK_CATALOG;
-  return pool[Math.floor(Math.random() * pool.length)];
+  const usedIds = getAllUsedPodcastBookIds(existingEpisodes);
+  const recentIds = getRecentPodcastBookIds(existingEpisodes, 6);
+  const contextualized = withPodcastSelectionContext(library, { usedIds, recentIds });
+  const pool = contextualized.filter(b => b.selectionExplanation?.eligible);
+  return [...pool].sort((a, b) => (
+    buildPodcastSelectionScore(b, { usedIds, recentIds }) - buildPodcastSelectionScore(a, { usedIds, recentIds })
+  ))[0];
+}
+
+function pickPodcastCompanionBook(existingEpisodes, primaryBook) {
+  const library = getPodcastLibrary({ existingEpisodes });
+  const usedIds = getAllUsedPodcastBookIds(existingEpisodes);
+  usedIds.add(primaryBook.id);
+  const recentIds = getRecentPodcastBookIds(existingEpisodes, 8);
+  recentIds.add(primaryBook.id);
+
+  const available = library.filter(b => b.id !== primaryBook.id);
+  if (!available.length) return null;
+
+  const contextualized = withPodcastSelectionContext(available, {
+    usedIds,
+    recentIds,
+    preferredCategory: primaryBook.category,
+  });
+  const pool = contextualized.filter(b => b.selectionExplanation?.eligible);
+
+  return [...(pool.length ? pool : contextualized)].sort((a, b) => (
+    buildPodcastSelectionScore(b, { usedIds, recentIds, preferredCategory: primaryBook.category })
+    - buildPodcastSelectionScore(a, { usedIds, recentIds, preferredCategory: primaryBook.category })
+  ))[0] || null;
 }
 
 async function createPodcastEpisode({ bookId = null, force = false, onProgress = null } = {}) {
@@ -1102,16 +1584,38 @@ async function createPodcastEpisode({ bookId = null, force = false, onProgress =
     if (existingToday) return { episode: existingToday, reused: true };
   }
 
+  const usedBookIds = getAllUsedPodcastBookIds(episodes);
   const book = pickPodcastBook(episodes, bookId);
+  const requestedBookWasPreviouslyUsed = !!bookId && usedBookIds.has(book.id);
   console.log(`\n📻 Generating podcast: "${book.title}" by ${book.author}`);
+
+  if (requestedBookWasPreviouslyUsed) {
+    console.log(`  ↺ Requested book ${book.id} has existing episode history, proceeding because it was explicitly requested.`);
+  }
 
   if (onProgress) onProgress({ stage: 'script', message: 'Generating script via Claude...' });
   console.log('  Step 1/2: Generating script via Claude...');
-  const scriptData = await generatePodcastScript(book);
+  const scriptData = await generatePodcastScript(book, episodes);
   console.log(`  Script: "${scriptData.title}" (~${scriptData.estimatedMinutes} min, ${scriptData.script.length} chars)`);
+
+  const sourceBooks = Array.isArray(scriptData.sourceBooks) && scriptData.sourceBooks.length
+    ? scriptData.sourceBooks
+    : [book];
+  const sourceBookIds = Array.isArray(scriptData.sourceBookIds) && scriptData.sourceBookIds.length
+    ? scriptData.sourceBookIds
+    : sourceBooks.map(b => b.id);
+  const isCombinedEpisode = sourceBooks.length > 1;
+  const displayBookTitle = isCombinedEpisode
+    ? sourceBooks.map(b => b.title).join(' + ')
+    : book.title;
+  const displayAuthor = isCombinedEpisode
+    ? sourceBooks.map(b => b.author).join(' + ')
+    : book.author;
+  const mergedTags = [...new Set(sourceBooks.flatMap(b => Array.isArray(b.tags) ? b.tags : []))];
 
   let audioFilePath = null;
   let audioError = null;
+  let _pendingAudioResult = null;
   if (process.env.ELEVENLABS_API_KEY) {
     try {
       if (onProgress) onProgress({ stage: 'audio', message: 'Generating audio via ElevenLabs...' });
@@ -1119,6 +1623,8 @@ async function createPodcastEpisode({ bookId = null, force = false, onProgress =
       const audioResult = await generateAudioForEpisodeScript(scriptData.script, book.id, dateStr);
       audioFilePath = audioResult.audioFilePath;
       console.log(`  Audio saved: ${path.basename(audioResult.audioFilePath)} (${Math.round(audioResult.audioBytes / 1024)} KB)`);
+      // Store for auto-upload after episode is saved with real ID
+      _pendingAudioResult = audioResult;
     } catch (err) {
       console.error('  ElevenLabs TTS failed:', err.message);
       audioError = err.message;
@@ -1129,14 +1635,23 @@ async function createPodcastEpisode({ bookId = null, force = false, onProgress =
   }
 
   const audioStatus = audioFilePath ? 'ready' : 'failed';
+  const selectionExplanation = book.selectionExplanation || buildPodcastSelectionExplanation(book, {
+    usedIds: usedBookIds,
+    recentIds: getRecentPodcastBookIds(episodes, 6),
+    eligible: true,
+  });
   const episode = {
     id: `EP-${Date.now()}`,
     date: dateStr,
     title: scriptData.title,
-    bookTitle: book.title,
+    bookTitle: displayBookTitle,
     bookId: book.id,
-    author: book.author,
+    sourceBookIds,
+    sourceBookTitles: sourceBooks.map(b => b.title),
+    generationStrategy: scriptData.generationStrategy || 'single-book',
+    author: displayAuthor,
     category: book.category,
+    sourceCategories: [...new Set(sourceBooks.map(b => b.category).filter(Boolean))],
     summary: scriptData.summary,
     script: scriptData.script,
     audioFilePath,
@@ -1145,14 +1660,37 @@ async function createPodcastEpisode({ bookId = null, force = false, onProgress =
     status: 'active',
     completedAt: null,
     duration: scriptData.estimatedMinutes ? `~${scriptData.estimatedMinutes} min` : '~12 min',
-    tags: book.tags,
+    tags: mergedTags,
+    selectionExplanation,
     contextNotes: scriptData.contextNotes || '',
     createdAt: new Date().toISOString(),
   };
 
-  episodes.unshift(episode);
-  writeData('podcast-episodes.json', episodes);
+  const latestEpisodes = readData('podcast-episodes.json');
+  if (!force) {
+    const existingToday = latestEpisodes.find(e => e.date === dateStr && (e.status || 'active') !== 'archived');
+    if (existingToday) {
+      console.log(`  ↺ Today's podcast was already created by another run (${existingToday.id}), reusing it.`);
+      if (_pendingAudioResult?.localFilePath) {
+        try { fs.unlinkSync(_pendingAudioResult.localFilePath); } catch {}
+      }
+      if (onProgress) onProgress({ stage: 'done', message: 'Today\'s podcast already existed', episodeId: existingToday.id });
+      return { episode: existingToday, reused: true };
+    }
+  }
+
+  latestEpisodes.unshift(episode);
+  writeData('podcast-episodes.json', latestEpisodes);
   console.log(`  ✓ Episode saved: ${episode.id}`);
+
+  if (sourceBookIds.some(id => usedBookIds.has(id) && !requestedBookWasPreviouslyUsed)) {
+    console.warn(`  ⚠️ Duplicate book coverage detected after save for ${sourceBookIds.join(', ')}`);
+  }
+  // Auto-upload to hosted storage if audio was generated
+  if (_pendingAudioResult && audioFilePath) {
+    uploadPodcastToHosted(episode.id, _pendingAudioResult.localFilePath, _pendingAudioResult.fileName).catch(() => {});
+    _pendingAudioResult = null;
+  }
   if (onProgress) onProgress({ stage: 'done', message: 'Episode saved', episodeId: episode.id });
   return { episode, reused: false };
 }
@@ -1209,7 +1747,75 @@ app.get('/api/podcast/episodes', (req, res) => {
 });
 
 app.get('/api/podcast/catalog', (req, res) => {
-  res.json(BOOK_CATALOG);
+  res.json(getPodcastLibrary());
+});
+
+app.get('/api/podcast/library', (req, res) => {
+  res.json(getPodcastLibrary({ includeInactive: true }));
+});
+
+app.post('/api/podcast/library', (req, res) => {
+  try {
+    const entry = normalizePodcastLibraryEntry(req.body || {});
+    if (!entry.id || !entry.title || !entry.author) {
+      return res.status(400).json({ error: 'id, title, and author are required' });
+    }
+
+    const entries = readPodcastLibraryEntries();
+    if (entries.some(item => item.id === entry.id)) {
+      return res.status(409).json({ error: `Podcast library entry already exists: ${entry.id}` });
+    }
+
+    const created = { ...entry, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    entries.push(created);
+    writePodcastLibraryEntries(entries);
+    res.status(201).json(getPodcastBookById(created.id, { includeInactive: true }));
+  } catch (err) {
+    console.error('Podcast library create failed:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/podcast/library/:id', (req, res) => {
+  try {
+    const entries = readPodcastLibraryEntries();
+    const idx = entries.findIndex(item => item.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Podcast library entry not found' });
+
+    const updated = normalizePodcastLibraryEntry({
+      ...entries[idx],
+      ...req.body,
+      id: entries[idx].id,
+      createdAt: entries[idx].createdAt,
+      updatedAt: new Date().toISOString(),
+    });
+
+    entries[idx] = updated;
+    writePodcastLibraryEntries(entries);
+    res.json(getPodcastBookById(updated.id, { includeInactive: true }));
+  } catch (err) {
+    console.error('Podcast library update failed:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/podcast/library/:id', (req, res) => {
+  try {
+    const entries = readPodcastLibraryEntries();
+    const idx = entries.findIndex(item => item.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Podcast library entry not found' });
+
+    entries[idx] = {
+      ...entries[idx],
+      active: false,
+      updatedAt: new Date().toISOString(),
+    };
+    writePodcastLibraryEntries(entries);
+    res.json({ ok: true, id: req.params.id, active: false });
+  } catch (err) {
+    console.error('Podcast library delete failed:', err.message);
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.get('/api/podcast/jobs/:id', (req, res) => {
@@ -1221,7 +1827,7 @@ app.get('/api/podcast/jobs/:id', (req, res) => {
 app.post('/api/podcast/generate-start', (req, res) => {
   try {
     const { bookId, force } = req.body || {};
-    if (bookId && !BOOK_CATALOG.find(b => b.id === bookId)) {
+    if (bookId && !getPodcastBookById(bookId)) {
       return res.status(400).json({ error: `Unknown book ID: ${bookId}` });
     }
 
@@ -1254,7 +1860,7 @@ app.post('/api/podcast/generate-start', (req, res) => {
 app.post('/api/podcast/generate', (req, res) => {
   try {
     const { bookId, force } = req.body || {};
-    if (bookId && !BOOK_CATALOG.find(b => b.id === bookId)) {
+    if (bookId && !getPodcastBookById(bookId)) {
       return res.status(400).json({ error: `Unknown book ID: ${bookId}` });
     }
 
@@ -1287,7 +1893,7 @@ app.post('/api/podcast/generate', (req, res) => {
 app.post('/api/podcast/ensure-today', (req, res) => {
   try {
     const { bookId, force } = req.body || {};
-    if (bookId && !BOOK_CATALOG.find(b => b.id === bookId)) {
+    if (bookId && !getPodcastBookById(bookId)) {
       return res.status(400).json({ error: `Unknown book ID: ${bookId}` });
     }
 
@@ -1353,6 +1959,8 @@ app.post('/api/podcast/episodes/:id/regenerate-audio', async (req, res) => {
 
     writeData('podcast-episodes.json', episodes);
     console.log(`  ✓ Audio regenerated: ${path.basename(audioResult.audioFilePath)} (${Math.round(audioResult.audioBytes / 1024)} KB)`);
+    // Auto-upload to hosted storage
+    uploadPodcastToHosted(ep.id, audioResult.localFilePath, audioResult.fileName).catch(() => {});
     res.json(episodes[idx]);
   } catch (err) {
     console.error('Podcast audio regeneration failed:', err.message);
@@ -1401,12 +2009,18 @@ const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_CHAT_ID   = process.env.TELEGRAM_CHAT_ID;
 const DASHBOARD_URL      = process.env.DASHBOARD_URL || `http://localhost:${PORT}`;
 
-const WORKOUT_CYCLE_SERVER  = ['chest-tris', 'back-bis', 'shoulders'];
+const WORKOUT_CYCLE_SERVER  = ['back-bis', 'chest-tris', 'shoulders'];
 const WORKOUT_LABELS_SERVER = { 'chest-tris': 'Chest / Tris', 'back-bis': "Back / Bi's", 'shoulders': 'Shoulders' };
 
 function getNextWorkoutType() {
   const workouts = readDataSafe('workouts.json', []);
-  const completed = workouts.filter(w => w.status === 'completed').sort((a, b) => b.date.localeCompare(a.date));
+  const completed = workouts
+    .filter(w => w.status === 'completed' && WORKOUT_CYCLE_SERVER.includes(w.workoutType))
+    .sort((a, b) => {
+      const aKey = a.completedAt || a.date || '';
+      const bKey = b.completedAt || b.date || '';
+      return String(bKey).localeCompare(String(aKey));
+    });
   if (!completed.length) return WORKOUT_CYCLE_SERVER[0];
   const idx = WORKOUT_CYCLE_SERVER.indexOf(completed[0].workoutType);
   return WORKOUT_CYCLE_SERVER[(idx + 1) % WORKOUT_CYCLE_SERVER.length];
@@ -1626,7 +2240,12 @@ app.post('/api/brief/send-telegram', async (req, res) => {
     const briefs = readData('briefs.json');
     const idx = briefs.findIndex(b => b.date === todayStr);
     const record = { date: todayStr, title: "Today's Brief", telegramSentAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-    if (idx !== -1) briefs[idx] = { ...briefs[idx], ...record };
+    if (idx !== -1) {
+      briefs[idx] = { ...briefs[idx], ...record };
+    } else {
+      briefs.unshift(record);
+    }
+    writeData('briefs.json', briefs);
     res.json({ ok: true, message: 'Brief sent via Telegram' });
   } catch (err) {
     console.error('Telegram brief error:', err.message);
@@ -1661,6 +2280,7 @@ function runPowerShell(scriptName) {
 
 async function callLocalApi(method, apiPath, body) {
   const http = require('http');
+  const payload = body ? JSON.stringify(body) : '';
   return new Promise((resolve, reject) => {
     const opts = {
       hostname: 'localhost',
@@ -1669,7 +2289,9 @@ async function callLocalApi(method, apiPath, body) {
       method,
       headers: {
         'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(payload),
         'x-automation-token': AUTOMATION_TOKEN,
+        'x-internal-token': AUTOMATION_TOKEN,
       },
     };
     const req = http.request(opts, res => {
@@ -1677,11 +2299,15 @@ async function callLocalApi(method, apiPath, body) {
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
         console.log(`[cron] ${method} ${apiPath} → ${res.statusCode}`);
-        resolve({ status: res.statusCode, body: data });
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          return resolve({ status: res.statusCode, body: data });
+        }
+        const message = `[cron] ${method} ${apiPath} failed with status ${res.statusCode}${data ? `: ${data}` : ''}`;
+        reject(new Error(message));
       });
     });
     req.on('error', reject);
-    if (body) req.write(JSON.stringify(body));
+    if (payload) req.write(payload);
     req.end();
   });
 }

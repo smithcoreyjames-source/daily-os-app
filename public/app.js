@@ -6,9 +6,10 @@ async function logout() {
 
 // ─── State ───────────────────────────────────────────────────────────────────
 let tasks = [], projects = [], focus = [], workouts = [], briefs = [];
-let podcasts = [], podcastCatalog = [];
+let podcasts = [], podcastCatalog = [], podcastLibrary = [];
 let podcastGenerating = false;
 let podcastGenerateError = null;
+let podcastLibrarySaveState = { savingId: null, error: null };
 let podcastJob = null;
 let podcastAudioRegeneratingId = null;
 let calendarData = null; // null = loading, object with status field = loaded
@@ -259,7 +260,7 @@ async function api(method, url, body) {
 
 async function loadAll() {
   const safeGet = url => api('GET', url).catch(() => []);
-  [tasks, projects, focus, workouts, briefs, podcasts, podcastCatalog] = await Promise.all([
+  [tasks, projects, focus, workouts, briefs, podcasts, podcastCatalog, podcastLibrary] = await Promise.all([
     safeGet('/api/tasks'),
     safeGet('/api/projects'),
     safeGet('/api/focus'),
@@ -267,6 +268,7 @@ async function loadAll() {
     safeGet('/api/briefs'),
     safeGet('/api/podcast/episodes'),
     safeGet('/api/podcast/catalog'),
+    safeGet('/api/podcast/library'),
   ]);
 }
 
@@ -310,6 +312,9 @@ function navigate() {
   document.querySelectorAll('.nav-links a').forEach(a => {
     a.classList.toggle('active', a.getAttribute('href') === hash);
   });
+  // Close hamburger menu on navigation
+  const nav = document.getElementById('nav');
+  if (nav) nav.classList.remove('nav-open');
   const fn = routes[hash] || renderDashboard;
   fn();
 }
@@ -391,17 +396,17 @@ function openFocusTaskPicker(slot) {
       <div style="font-size:12px;font-weight:600;letter-spacing:0.5px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Quick Add New Task</div>
       <form id="focus-quick-form" style="display:flex;flex-direction:column;gap:8px">
         <input class="form-input" name="title" placeholder="What just came up?" required style="font-size:14px" />
-        <div style="display:flex;gap:8px">
-          <input class="form-input" name="business" list="fqp-biz-list" placeholder="Business" style="flex:1" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input class="form-input" name="business" list="fqp-biz-list" placeholder="Business" style="flex:1;min-width:120px" />
           <datalist id="fqp-biz-list">${bizOptions.map(b => `<option value="${b}">`).join('')}</datalist>
-          <select class="form-select" name="urgency" style="width:auto">
+          <select class="form-select" name="urgency" style="flex:1;min-width:120px">
             <option value="3">Urgency: 3</option>
             <option value="5">5 - Critical</option>
             <option value="4">4 - High</option>
             <option value="2">2 - Low</option>
             <option value="1">1 - Minimal</option>
           </select>
-          <button type="submit" class="btn btn-primary btn-sm">Create & Focus</button>
+          <button type="submit" class="btn btn-primary btn-sm" style="width:100%">Create & Focus</button>
         </div>
       </form>
     </div>
@@ -651,7 +656,11 @@ function renderPodcastDashCard() {
 }
 
 async function refreshPodcastViews() {
-  podcasts = await api('GET', '/api/podcast/episodes');
+  [podcasts, podcastCatalog, podcastLibrary] = await Promise.all([
+    api('GET', '/api/podcast/episodes'),
+    api('GET', '/api/podcast/catalog'),
+    api('GET', '/api/podcast/library'),
+  ]);
 
   if (!location.hash || location.hash === '#dashboard') {
     const s = $('podcast-dash-section');
@@ -749,8 +758,14 @@ function openBookPicker() {
             <div style="font-size:11px;font-weight:700;letter-spacing:0.7px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">${catLabels[cat] || cat}</div>
             ${books.map(b => `
               <button class="podcast-book-pick-btn" onclick="generatePodcastEpisode('${b.id}');closeModal()">
-                <div style="font-weight:600;font-size:13px">${b.title}</div>
-                <div style="font-size:12px;color:var(--muted);margin-top:2px">${b.author}</div>
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+                  <div>
+                    <div style="font-weight:600;font-size:13px">${b.title}</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:2px">${b.author}</div>
+                  </div>
+                  ${b.selectionExplanation?.rank === 1 ? '<span class="badge badge-green">Top pick</span>' : ''}
+                </div>
+                ${renderPodcastSelectionExplanation(b.selectionExplanation, true)}
               </button>
             `).join('')}
           </div>`;
@@ -824,6 +839,7 @@ function renderEpisodeCard(ep) {
       <div class="podcast-ep-title-lg">${ep.title}</div>
       <div class="podcast-ep-book">${ep.bookTitle} &nbsp;·&nbsp; <span style="color:var(--muted)">${ep.author}</span></div>
       <div class="podcast-ep-summary" style="margin-top:8px">${ep.summary}</div>
+      ${renderPodcastSelectionExplanation(ep.selectionExplanation, true)}
       ${ep.tags && ep.tags.length ? `
         <div class="podcast-tags">
           ${ep.tags.slice(0, 5).map(t => `<span class="podcast-tag">${t}</span>`).join('')}
@@ -850,6 +866,106 @@ function renderEpisodeCard(ep) {
     </div>`;
 }
 
+function podcastUsageLabel(entry) {
+  if (!entry.usageCount) return 'Unused';
+  const lastUsed = entry.lastUsed ? fmtDate(String(entry.lastUsed).slice(0, 10)) : 'unknown';
+  return `${entry.usageCount} episode${entry.usageCount === 1 ? '' : 's'} · Last ${lastUsed}`;
+}
+
+function renderPodcastSelectionExplanation(explanation, compact = false) {
+  if (!explanation) return '';
+  const reasons = Array.isArray(explanation.reasons) ? explanation.reasons.slice(0, compact ? 2 : 4) : [];
+  const rank = explanation.rank ? `#${explanation.rank}` : '—';
+  const toneClass = explanation.poolStatus === 'inactive'
+    ? 'podcast-selection-tone-muted'
+    : explanation.rank === 1
+      ? 'podcast-selection-tone-top'
+      : explanation.poolStatus === 'recently-deprioritized'
+        ? 'podcast-selection-tone-warn'
+        : '';
+
+  return `
+    <div class="podcast-selection-card ${compact ? 'podcast-selection-card-compact' : ''} ${toneClass}">
+      <div class="podcast-selection-summary-row">
+        <div class="podcast-selection-summary">${explanation.summary || 'Selection details unavailable.'}</div>
+        <div class="podcast-selection-metrics">
+          <span class="podcast-selection-rank">Rank ${rank}</span>
+          <span class="podcast-selection-score">Score ${Math.round(explanation.score || 0)}</span>
+        </div>
+      </div>
+      ${reasons.length ? `
+        <ul class="podcast-selection-list">
+          ${reasons.map(reason => `<li>${reason}</li>`).join('')}
+        </ul>
+      ` : ''}
+    </div>`;
+}
+
+function renderPodcastLibraryAdmin() {
+  const total = podcastLibrary.length;
+  const activeCount = podcastLibrary.filter(item => item.active !== false).length;
+  const inactiveCount = total - activeCount;
+  const usedCount = podcastLibrary.filter(item => item.usageCount > 0).length;
+  const saveError = podcastLibrarySaveState.error;
+
+  return `
+    <div class="section">
+      <div class="card">
+        <div class="podcast-admin-header">
+          <div>
+            <div class="card-title" style="margin-bottom:6px">Managed Podcast Library</div>
+            <div class="podcast-admin-subtitle">Tune the generation pool directly in Daily OS. Priority and relevance guide selection. Inactive books stay in history but drop out of the active catalog.</div>
+          </div>
+          <div class="podcast-admin-stats">
+            <span class="badge badge-blue">${total} total</span>
+            <span class="badge badge-green">${activeCount} active</span>
+            <span class="badge badge-gray">${inactiveCount} inactive</span>
+            <span class="badge badge-yellow">${usedCount} used</span>
+          </div>
+        </div>
+        ${saveError ? `<div class="podcast-admin-error">${saveError}</div>` : ''}
+        <div class="podcast-admin-list">
+          ${podcastLibrary.map(entry => `
+            <div class="podcast-admin-row ${entry.active === false ? 'podcast-admin-row-inactive' : ''}">
+              <div class="podcast-admin-main">
+                <div class="podcast-admin-title-row">
+                  <div>
+                    <div class="podcast-admin-title">${entry.title}</div>
+                    <div class="podcast-admin-meta">${entry.author} · ${podcastCategoryBadge(entry.category)} · <span class="podcast-admin-usage">${podcastUsageLabel(entry)}</span></div>
+                  </div>
+                  <span class="badge ${entry.active === false ? 'badge-gray' : 'badge-green'}">${entry.active === false ? 'Inactive' : 'Active'}</span>
+                </div>
+                <div class="podcast-admin-tags">${(entry.tags || []).slice(0, 6).map(tag => `<span class="podcast-tag">${tag}</span>`).join('') || '<span class="podcast-admin-no-tags">No tags</span>'}</div>
+                ${renderPodcastSelectionExplanation(entry.selectionExplanation)}
+              </div>
+              <div class="podcast-admin-controls">
+                <label class="podcast-admin-field">
+                  <span>Priority</span>
+                  <input id="pod-lib-priority-${entry.id}" class="form-input" type="number" min="0" max="100" value="${entry.priority ?? 50}" />
+                </label>
+                <label class="podcast-admin-field">
+                  <span>Relevance</span>
+                  <input id="pod-lib-relevance-${entry.id}" class="form-input" type="number" min="0" max="100" value="${entry.relevance ?? 50}" />
+                </label>
+                <label class="podcast-admin-field podcast-admin-toggle">
+                  <span>Active</span>
+                  <input id="pod-lib-active-${entry.id}" type="checkbox" ${entry.active !== false ? 'checked' : ''} />
+                </label>
+                <label class="podcast-admin-field podcast-admin-notes">
+                  <span>Notes</span>
+                  <textarea id="pod-lib-notes-${entry.id}" class="form-textarea" placeholder="Why keep this high or low in rotation?">${entry.notes || ''}</textarea>
+                </label>
+                <div class="podcast-admin-actions">
+                  <button class="btn btn-sm" onclick="savePodcastLibraryEntry('${entry.id}')" ${podcastLibrarySaveState.savingId === entry.id ? 'disabled' : ''}>${podcastLibrarySaveState.savingId === entry.id ? 'Saving...' : 'Save'}</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
 function renderPodcastLibrary() {
   const sorted = [...podcasts].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   const activeEpisodes = sorted.filter(ep => (ep.status || 'active') !== 'archived');
@@ -859,7 +975,7 @@ function renderPodcastLibrary() {
     <div class="page-header">
       <div>
         <div class="page-title">Podcast Library</div>
-        <div class="page-subtitle">${activeEpisodes.length} active · ${archivedEpisodes.length} archived</div>
+        <div class="page-subtitle">${activeEpisodes.length} active episodes · ${archivedEpisodes.length} archived · ${podcastLibrary.filter(item => item.active !== false).length} books in rotation</div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <button class="btn btn-ghost btn-sm" onclick="openBookPicker()">Pick a Book</button>
@@ -911,7 +1027,31 @@ function renderPodcastLibrary() {
         </div>
       ` : ''}
     `}
+
+    ${renderPodcastLibraryAdmin()}
   `;
+}
+
+async function savePodcastLibraryEntry(id) {
+  const entry = podcastLibrary.find(item => item.id === id);
+  if (!entry) return;
+
+  const priority = Math.max(0, Math.min(100, Number($(`pod-lib-priority-${id}`)?.value) || 0));
+  const relevance = Math.max(0, Math.min(100, Number($(`pod-lib-relevance-${id}`)?.value) || 0));
+  const active = !!$(`pod-lib-active-${id}`)?.checked;
+  const notes = $(`pod-lib-notes-${id}`)?.value?.trim() || '';
+
+  podcastLibrarySaveState = { savingId: id, error: null };
+  renderPodcastLibrary();
+
+  try {
+    await api('PUT', `/api/podcast/library/${id}`, { priority, relevance, active, notes });
+    podcastLibrarySaveState = { savingId: null, error: null };
+    await refreshPodcastViews();
+  } catch (err) {
+    podcastLibrarySaveState = { savingId: null, error: err.message || 'Failed to save podcast library entry' };
+    renderPodcastLibrary();
+  }
 }
 
 window.generatePodcastEpisode = generatePodcastEpisode;
@@ -921,6 +1061,7 @@ window.viewEpisodeScript      = viewEpisodeScript;
 window.deletePodcastEpisode   = deletePodcastEpisode;
 window.regeneratePodcastAudio = regeneratePodcastAudio;
 window.updatePodcastStatus    = updatePodcastStatus;
+window.savePodcastLibraryEntry = savePodcastLibraryEntry;
 window.openWeatherForecast    = openWeatherForecast;
 
 // ─── Dashboard ───────────────────────────────────────────────────────────────
